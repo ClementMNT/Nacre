@@ -1,25 +1,38 @@
-import gleam/erlang/process
+import gleam/erlang
+import gleam/io
 import gleam/result
 import gleam/string
-import gleam/io
-import gleam/erlang
 
+type Action {
+    Continue
+    Stop(Int)
+}
 
+fn execute(input: String) -> Action {
+    case string.split(input, " ") {
+        ["exit"] -> Stop(0)
+        ["echo", ..rest] -> {
+            io.println(string.join(rest, " "))
+            Continue
+        }
+        [name, ..] -> {
+            io.println(name <> ": command not found")
+            Continue
+        }
+        [] -> Continue
+    }
+}
 
-// Reed-Eval-Print-Loop
-fn repl() {
+fn repl() -> Int {
     io.print("$ ")
-    let command = erlang.get_line("")
+    let input = erlang.get_line("")
     |> result.unwrap("")
     |> string.trim()
-    case command {
-        "exit" -> process.send_exit
-        _ -> {
-            io.println(command <> ": command not found")
-            repl()
-        }
-    }
 
+    case execute(input) {
+        Continue -> repl()
+        Stop(code) -> code
+    }
 }
 
 pub fn main() {
